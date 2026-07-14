@@ -1,4 +1,5 @@
 using DocumentProcessor.Interfaces;
+using DocumentProcessor.Models;
 using DocumentProcessor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,12 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<IPdfExtractionService, PdfExtractionService>();
+builder.Services.AddScoped<IFileValidationService, FileValidationService>();
+
+// Loads DocumentProcessing settings from appsettings.json
+// and makes them available through dependency injection.
+builder.Services.Configure<DocumentProcessingOptions>(
+    builder.Configuration.GetSection("DocumentProcessing"));
 
 var app = builder.Build();
 

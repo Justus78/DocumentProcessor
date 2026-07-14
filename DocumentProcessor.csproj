@@ -9,6 +9,7 @@
   <ItemGroup>
     <PackageReference Include="PdfPig" Version="0.1.15" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <PackageReference Include="VisualStudio.gitignore" Version="1.0.1" />
   </ItemGroup>
 
   <ItemGroup>

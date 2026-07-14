@@ -6,7 +6,8 @@ namespace DocumentProcessor.Services
 {
     public class PdfExtractionService : IPdfExtractionService
     {
-        public DocumentExtractionResult Extract(Stream pdfStream, string fileName)
+        public DocumentExtractionResult Extract(Stream pdfStream, string fileName, Guid documentId,
+            long processingTimeMs)
         {
             using var document = PdfDocument.Open(pdfStream);
 
@@ -20,8 +21,16 @@ namespace DocumentProcessor.Services
 
             return new DocumentExtractionResult
             {
+                DocumentId = documentId,
+
                 FileName = fileName,
+
                 PageCount = document.NumberOfPages,
+
+                ProcessedAt = DateTime.UtcNow,
+
+                ProcessingTimeMs = processingTimeMs,
+
                 ExtractedText = text
             };
         }
