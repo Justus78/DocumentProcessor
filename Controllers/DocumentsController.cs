@@ -57,53 +57,73 @@ namespace DocumentProcessor.Controllers
                 file.FileName,
                 file.Length);
 
-            try {
+            using var stream = file.OpenReadStream();
 
-                // Opens the uploaded file as a readable stream.
-                using var stream = file.OpenReadStream();
+            throw new Exception("This is a test exception.");
 
-                // Sends the PDF stream to our extraction service.
-                // Pass metadata into the extraction result.
-                var result = _pdfService.Extract(stream, file.FileName, documentId, stopwatch.ElapsedMilliseconds);
+            var result = _pdfService.Extract(stream, file.FileName, documentId, stopwatch.ElapsedMilliseconds);
 
-                // Stop the timer after extraction completes
-                stopwatch.Stop();
+            stopwatch.Stop();
+
+            result.DocumentId = documentId;
+            result.ProcessedAt = DateTime.UtcNow;
+            result.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
+
+            _logger.LogInformation(
+                "Document extraction completed. DocumentId: {DocumentId}, Pages: {PageCount}, ProcessingTimeMs: {Elapsed}",
+                documentId,
+                result.PageCount,
+                stopwatch.ElapsedMilliseconds);
+
+            return Ok(result);
+
+            //try {
+
+            //    // Opens the uploaded file as a readable stream.
+            //    using var stream = file.OpenReadStream();
+
+            //    // Sends the PDF stream to our extraction service.
+            //    // Pass metadata into the extraction result.
+            //    var result = _pdfService.Extract(stream, file.FileName, documentId, stopwatch.ElapsedMilliseconds);
+
+            //    // Stop the timer after extraction completes
+            //    stopwatch.Stop();
 
 
-                // Add processing metadata to the response
-                result.DocumentId = documentId;
-                result.ProcessedAt = DateTime.UtcNow;
-                result.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
+            //    // Add processing metadata to the response
+            //    result.DocumentId = documentId;
+            //    result.ProcessedAt = DateTime.UtcNow;
+            //    result.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
 
-                // log the success
-                _logger.LogInformation(
-                    "Document extraction completed. DocumentId: {DocumentId}, Pages: {PageCount}, ProcessingTimeMs: {Elapsed}",
-                    documentId,
-                    result.PageCount,
-                    stopwatch.ElapsedMilliseconds);
+            //    // log the success
+            //    _logger.LogInformation(
+            //        "Document extraction completed. DocumentId: {DocumentId}, Pages: {PageCount}, ProcessingTimeMs: {Elapsed}",
+            //        documentId,
+            //        result.PageCount,
+            //        stopwatch.ElapsedMilliseconds);
 
-                // Returns the extracted information as JSON.
-                return Ok(result);
-            } catch (Exception ex) {
+            //    // Returns the extracted information as JSON.
+            //    return Ok(result);
+            //} catch (Exception ex) {
 
-                stopwatch.Stop();
+            //    stopwatch.Stop();
 
-                // log the error
-                _logger.LogError(
-                    ex,
-                    "Document processing failed. DocumentId: {DocumentId}, FileName: {FileName}",
-                    documentId,
-                    file.FileName);
+            //    // log the error
+            //    _logger.LogError(
+            //        ex,
+            //        "Document processing failed. DocumentId: {DocumentId}, FileName: {FileName}",
+            //        documentId,
+            //        file.FileName);
 
-                // return the error withour exposing unecessary information
-                return BadRequest(new
-                {
-                    documentId,
-                    error =
-                    "The PDF could not be processed."
-                });
-            } // end try catch
-            
+            //    // return the error withour exposing unecessary information
+            //    return BadRequest(new
+            //    {
+            //        documentId,
+            //        error =
+            //        "The PDF could not be processed."
+            //    });
+            //} // end try catch
+
         } // end post extract
     } // end controller
 } // end namespace

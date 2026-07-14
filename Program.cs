@@ -1,6 +1,8 @@
+using DocumentProcessor.Infrastructure.Middleware;
 using DocumentProcessor.Interfaces;
 using DocumentProcessor.Models;
 using DocumentProcessor.Services;
+using Microsoft.AspNetCore.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +30,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseAuthorization();
 
