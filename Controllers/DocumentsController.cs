@@ -59,8 +59,6 @@ namespace DocumentProcessor.Controllers
 
             using var stream = file.OpenReadStream();
 
-            throw new Exception("This is a test exception.");
-
             var result = _pdfService.Extract(stream, file.FileName, documentId, stopwatch.ElapsedMilliseconds);
 
             stopwatch.Stop();
