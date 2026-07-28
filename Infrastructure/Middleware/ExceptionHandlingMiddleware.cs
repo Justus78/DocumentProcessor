@@ -1,4 +1,5 @@
-﻿using DocumentProcessor.Models;
+﻿using DocumentProcessor.Infrastructure.Exceptions;
+using DocumentProcessor.Models;
 using System.Text.Json;
 
 namespace DocumentProcessor.Infrastructure.Middleware
@@ -42,25 +43,45 @@ namespace DocumentProcessor.Infrastructure.Middleware
         /// Logs the exception and returns a standardized JSON response.
         private async Task HandleExceptionAsync(
             HttpContext context,
-            Exception exception)
+            Exception exception
+            )
         {
-            // Record the exception in the application logs.
             _logger.LogError(
                 exception,
-                "An unhandled exception occurred while processing the request.");
+                "An exception occurred while processing the request.");
+
+            var statusCode = exception switch
+            {
+                DocumentValidationException =>
+                    StatusCodes.Status400BadRequest,
+
+                _ =>
+                    StatusCodes.Status500InternalServerError
+            };
+
+
+            var message = exception switch
+            {
+                DocumentValidationException =>
+                    exception.Message,
+
+                _ =>
+                    "An unexpected error occurred while processing your request."
+            };
+
 
             var response = new ApiErrorResponse
             {
-                StatusCode = StatusCodes.Status500InternalServerError,
-
-                Message = "An unexpected error occurred while processing your request.",
-
+                StatusCode = statusCode,
+                Message = message,
                 TraceId = context.TraceIdentifier
             };
 
+
             context.Response.ContentType = "application/json";
 
-            context.Response.StatusCode = response.StatusCode;
+            context.Response.StatusCode = statusCode;
+
 
             await context.Response.WriteAsync(
                 JsonSerializer.Serialize(response));

@@ -1,6 +1,6 @@
 ﻿using DocumentProcessor.Controllers;
 using DocumentProcessor.Dtos;
-using DocumentProcessor.Infrastructure.Middleware;
+using DocumentProcessor.Infrastructure.Exceptions;
 using DocumentProcessor.Interfaces;
 using DocumentProcessor.Models;
 using System.Diagnostics;
@@ -39,7 +39,7 @@ namespace DocumentProcessor.Services
                     validation.ErrorMessage);
 
                 // throw exception from middleware
-                throw new Exception(validation.ErrorMessage);
+                throw new DocumentValidationException(validation.ErrorMessage);
             }
 
             // log start before document extraction
@@ -61,42 +61,57 @@ namespace DocumentProcessor.Services
             // add the document
             await _documentRepository.CreateAsync(document);
 
-            // start extracting the document
-            var stopwatch = Stopwatch.StartNew();
+            try 
+            {
+                // start extracting the document
+                var stopwatch = Stopwatch.StartNew();
 
-            using var stream = dto.File.OpenReadStream();
+                using var stream = dto.File.OpenReadStream();
 
-            var result = _pdfService.Extract(
-                stream, 
-                dto.File.FileName, 
-                dto.DocumentId, 
-                stopwatch.ElapsedMilliseconds
-             );
+                var result = _pdfService.Extract(
+                    stream,
+                    dto.File.FileName,
+                    dto.DocumentId,
+                    stopwatch.ElapsedMilliseconds
+                 );
 
-            stopwatch.Stop();
+                stopwatch.Stop();
 
-            // update the tracked entity
-            document.Status = DocumentStatus.Completed;
-            document.ExtractedText = result.ExtractedText;
-            document.PageCount = result.PageCount;
-            document.ProcessedAt = DateTime.UtcNow;
-            document.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
+                // update the tracked entity
+                document.Status = DocumentStatus.Completed;
+                document.ExtractedText = result.ExtractedText;
+                document.PageCount = result.PageCount;
+                document.ProcessedAt = DateTime.UtcNow;
+                document.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
 
-            // save the changes
-            await _documentRepository.SaveChangesAsync();
+                // save the changes
+                await _documentRepository.SaveChangesAsync();
+                result.DocumentId = dto.DocumentId;
+                result.ProcessedAt = DateTime.UtcNow;
+                result.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
 
+                _logger.LogInformation(
+                    "Document extraction completed. DocumentId: {DocumentId}, Pages: {PageCount}, ProcessingTimeMs: {Elapsed}",
+                    dto.DocumentId,
+                    result.PageCount,
+                    stopwatch.ElapsedMilliseconds);
 
-            result.DocumentId = dto.DocumentId;
-            result.ProcessedAt = DateTime.UtcNow;
-            result.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
+                return result;
+            } 
 
-            _logger.LogInformation(
-                "Document extraction completed. DocumentId: {DocumentId}, Pages: {PageCount}, ProcessingTimeMs: {Elapsed}",
-                dto.DocumentId,
-                result.PageCount,
-                stopwatch.ElapsedMilliseconds);
+            catch (Exception ex)
+            {
+                document.Status = DocumentStatus.Failed;
 
-            return result;
+                await _documentRepository.SaveChangesAsync();
+
+                _logger.LogError(
+                    ex,
+                    "Document processing failed. DocumentId: {DocumentId}",
+                    document.Id);
+
+                throw;
+            }
         }
     }
 }
