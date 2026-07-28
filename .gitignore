@@ -24,3 +24,7 @@ Thumbs.db
 
 #app settings
 appsettings.json
+
+Migrations
+Migrations/
+*.Migrations/
