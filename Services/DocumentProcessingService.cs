@@ -1,0 +1,102 @@
+﻿using DocumentProcessor.Controllers;
+using DocumentProcessor.Dtos;
+using DocumentProcessor.Infrastructure.Middleware;
+using DocumentProcessor.Interfaces;
+using DocumentProcessor.Models;
+using System.Diagnostics;
+
+namespace DocumentProcessor.Services
+{
+    public class DocumentProcessingService : IDocumentProcessingService
+    {
+        private readonly IPdfExtractionService _pdfService;
+        private readonly IFileValidationService _fileValidator;
+        private readonly ILogger<DocumentsController> _logger;
+        private readonly IDocumentRepository _documentRepository;
+
+        public DocumentProcessingService(
+            IPdfExtractionService pdfService, 
+            IFileValidationService fileValidator,
+            ILogger<DocumentsController> logger, 
+            IDocumentRepository repository)
+        {
+            _pdfService = pdfService;
+            _fileValidator = fileValidator;
+            _logger = logger;
+            _documentRepository = repository;
+        }
+        public async Task<DocumentExtractionResult> Process(DocumentDtos.DocumentSubmittedDto dto)
+        {
+            // Validate the uploaded file before processing.
+            var validation = _fileValidator.Validate(dto.File);
+
+            if (!validation.IsValid)
+            {
+                // log the warning with logger
+                _logger.LogWarning(
+                    "Document upload failed validation. DocumentId: {DocumentId}. Reason: {Reason}",
+                    dto.DocumentId,
+                    validation.ErrorMessage);
+
+                // throw exception from middleware
+                throw new Exception(validation.ErrorMessage);
+            }
+
+            // log start before document extraction
+            _logger.LogInformation(
+                "Starting document extraction. DocumentId: {DocumentId}, FileName: {FileName}, Size: {Size}",
+                dto.DocumentId,
+                dto.File.FileName,
+                dto.File.Length);
+
+            // create the initial db entry for the document
+            var document = new Document
+            {
+                Id = dto.DocumentId,
+                FileName = dto.File.FileName,
+                UploadedAt = DateTime.UtcNow,
+                Status = DocumentStatus.Processing,                
+            };
+
+            // add the document
+            await _documentRepository.CreateAsync(document);
+
+            // start extracting the document
+            var stopwatch = Stopwatch.StartNew();
+
+            using var stream = dto.File.OpenReadStream();
+
+            var result = _pdfService.Extract(
+                stream, 
+                dto.File.FileName, 
+                dto.DocumentId, 
+                stopwatch.ElapsedMilliseconds
+             );
+
+            stopwatch.Stop();
+
+            // update the tracked entity
+            document.Status = DocumentStatus.Completed;
+            document.ExtractedText = result.ExtractedText;
+            document.PageCount = result.PageCount;
+            document.ProcessedAt = DateTime.UtcNow;
+            document.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
+
+            // save the changes
+            await _documentRepository.SaveChangesAsync();
+
+
+            result.DocumentId = dto.DocumentId;
+            result.ProcessedAt = DateTime.UtcNow;
+            result.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
+
+            _logger.LogInformation(
+                "Document extraction completed. DocumentId: {DocumentId}, Pages: {PageCount}, ProcessingTimeMs: {Elapsed}",
+                dto.DocumentId,
+                result.PageCount,
+                stopwatch.ElapsedMilliseconds);
+
+            return result;
+        }
+    }
+}
