@@ -24,5 +24,12 @@ namespace DocumentProcessor.Dtos
             public DocumentStatus Status { get; set; }
             public long ProcessingTimeMs { get; set; }
         }
+
+        public class DocumentReturnDto
+        {
+            [Required]  
+            public Guid Id { get; set; }
+            public string FileName { get; set; } = string.Empty;
+        }
     } // end class
 } // end namespace
