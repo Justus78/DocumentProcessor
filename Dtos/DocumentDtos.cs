@@ -1,4 +1,5 @@
 ﻿using DocumentProcessor.Models;
+using Microsoft.Identity.Client;
 using System.ComponentModel.DataAnnotations;
 
 namespace DocumentProcessor.Dtos
@@ -12,7 +13,7 @@ namespace DocumentProcessor.Dtos
             [Required]
             public IFormFile File { get; set; }
 
-        } // dto
+        } // end dto
 
         public class UpdateDocumentDto
         {
@@ -23,13 +24,18 @@ namespace DocumentProcessor.Dtos
             public DateTime ProcessedAt { get; set; }
             public DocumentStatus Status { get; set; }
             public long ProcessingTimeMs { get; set; }
-        }
+        } // end dto
 
-        public class DocumentReturnDto
+        public class DocumentSummaryDto
         {
             [Required]  
             public Guid Id { get; set; }
             public string FileName { get; set; } = string.Empty;
-        }
+            public DateTime? ProcessedAt { get; set; }
+            public DocumentStatus Status { get; set; }
+            public int PageCount { get; set; }
+            public long ProcessingTimeMs { get; set; }
+        } // end dto
+
     } // end class
 } // end namespace

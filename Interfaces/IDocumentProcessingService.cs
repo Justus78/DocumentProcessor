@@ -6,5 +6,6 @@ namespace DocumentProcessor.Interfaces
     public interface IDocumentProcessingService
     {
         Task<DocumentExtractionResult> Process(DocumentSubmittedDto dto);
+        Task<List<DocumentSummaryDto>> GetAllDocumentsAsync();
     }
 }

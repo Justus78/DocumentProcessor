@@ -19,6 +19,14 @@ namespace DocumentProcessor.Controllers
             _documentProcessingService = documentProcessingService;
         }
 
+        [HttpGet]
+        public async Task<IActionResult> GetAllDocuments()
+        {
+            var documents = await _documentProcessingService.GetAllDocumentsAsync(); 
+
+            return Ok(documents);
+        }
+
 
         [HttpPost("extract")]
         public async Task<IActionResult> Extract(DocumentSubmittedDto dto)
@@ -28,5 +36,7 @@ namespace DocumentProcessor.Controllers
             return Ok(result);
 
         } // end post extract
+
+
     } // end controller
 } // end namespace

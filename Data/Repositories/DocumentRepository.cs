@@ -1,7 +1,7 @@
 ﻿using DocumentProcessor.Interfaces;
+using DocumentProcessor.Mappers;
 using DocumentProcessor.Models;
 using Microsoft.EntityFrameworkCore;
-using System.Diagnostics;
 using static DocumentProcessor.Dtos.DocumentDtos;
 
 namespace DocumentProcessor.Data.Repositories
@@ -41,9 +41,16 @@ namespace DocumentProcessor.Data.Repositories
                 .FirstOrDefaultAsync(x => x.Id == id);
         }
 
+        public async Task<List<Document>> GetAllDocuments()
+        {
+            // return lost of document entities to the document processing service
+            return await _context.Documents.ToListAsync();            
+        }
+
         public async Task SaveChangesAsync()
         {
             await _context.SaveChangesAsync();
         }
+
     }
 }

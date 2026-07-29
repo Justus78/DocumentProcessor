@@ -2,8 +2,10 @@
 using DocumentProcessor.Dtos;
 using DocumentProcessor.Infrastructure.Exceptions;
 using DocumentProcessor.Interfaces;
+using DocumentProcessor.Mappers;
 using DocumentProcessor.Models;
 using System.Diagnostics;
+using static DocumentProcessor.Dtos.DocumentDtos;
 
 namespace DocumentProcessor.Services
 {
@@ -111,7 +113,16 @@ namespace DocumentProcessor.Services
                     document.Id);
 
                 throw;
-            }
+            } // end try catch
+        } // end process task
+
+        public async Task<List<DocumentSummaryDto>> GetAllDocumentsAsync()
+        {
+            var documents = await _documentRepository.GetAllDocuments();
+
+            return documents
+                .Select(DocumentMapper.MapToDocumentSummary)
+                .ToList();
         }
-    }
-}
+    } // end service
+} // end namespace
