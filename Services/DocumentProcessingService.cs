@@ -123,6 +123,15 @@ namespace DocumentProcessor.Services
             return documents
                 .Select(DocumentMapper.MapToDocumentSummary)
                 .ToList();
-        }
+        } // end get all
+
+        public async Task<DocumentDetailDto?> GetDocumentDetails(Guid id)
+        {
+            var document = await _documentRepository.GetByIdAsync(id);
+
+            if (document == null) { return null; } 
+
+            return document.MapToDocumentDetail();
+        } // end get by id
     } // end service
 } // end namespace

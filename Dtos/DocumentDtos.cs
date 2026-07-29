@@ -37,5 +37,17 @@ namespace DocumentProcessor.Dtos
             public long ProcessingTimeMs { get; set; }
         } // end dto
 
+        public class DocumentDetailDto
+        {
+            [Required]
+            public Guid Id { get; set; }
+            public string FileName { get; set; } = string.Empty;
+            public DateTime? ProcessedAt { get; set; }
+            public DocumentStatus Status { get; set; }
+            public int PageCount { get; set; }
+            public long ProcessingTimeMs { get; set; }
+            public string? ExtractedText { get; set; }
+        }
+
     } // end class
 } // end namespace

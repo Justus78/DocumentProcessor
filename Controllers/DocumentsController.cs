@@ -27,6 +27,14 @@ namespace DocumentProcessor.Controllers
             return Ok(documents);
         }
 
+        [HttpGet("{id:Guid}")]
+        public async Task<IActionResult> GetDocumentByIdAsync([FromRoute] Guid id)
+        {
+            var document = await _documentProcessingService.GetDocumentDetails(id);
+
+            return Ok(document);
+        }
+
 
         [HttpPost("extract")]
         public async Task<IActionResult> Extract(DocumentSubmittedDto dto)
@@ -36,7 +44,6 @@ namespace DocumentProcessor.Controllers
             return Ok(result);
 
         } // end post extract
-
 
     } // end controller
 } // end namespace

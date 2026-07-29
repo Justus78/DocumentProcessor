@@ -7,5 +7,6 @@ namespace DocumentProcessor.Interfaces
     {
         Task<DocumentExtractionResult> Process(DocumentSubmittedDto dto);
         Task<List<DocumentSummaryDto>> GetAllDocumentsAsync();
+        public Task<DocumentDetailDto?> GetDocumentDetails(Guid id);
     }
 }

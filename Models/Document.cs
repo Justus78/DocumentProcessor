@@ -10,6 +10,7 @@
         public int PageCount { get; set; }
         public string ExtractedText { get; set; } = string.Empty;
         public long ProcessingTimeMs { get; set; }
+        public string? ErrorMesssage { get; set; }
 
     }
 }

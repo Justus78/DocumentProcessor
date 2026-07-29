@@ -28,6 +28,9 @@ namespace DocumentProcessor.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ErrorMesssage")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ExtractedText")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
