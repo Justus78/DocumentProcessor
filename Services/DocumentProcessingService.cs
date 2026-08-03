@@ -17,18 +17,22 @@ namespace DocumentProcessor.Services
         private readonly IFileValidationService _fileValidator;
         private readonly ILogger<DocumentsController> _logger;
         private readonly IDocumentRepository _documentRepository;
+        private readonly IDocumentMetadataService _documentMetadataService;
 
         public DocumentProcessingService(
             IPdfExtractionService pdfService, 
             IFileValidationService fileValidator,
             ILogger<DocumentsController> logger, 
-            IDocumentRepository repository)
+            IDocumentRepository repository,
+            IDocumentMetadataService documentMetadataService)
         {
             _pdfService = pdfService;
             _fileValidator = fileValidator;
             _logger = logger;
             _documentRepository = repository;
+            _documentMetadataService = documentMetadataService;
         }
+
         public async Task<DocumentExtractionResult> Process(DocumentDtos.DocumentSubmittedDto dto)
         {
             // Validate the uploaded file before processing.
@@ -88,11 +92,15 @@ namespace DocumentProcessor.Services
                 document.ProcessedAt = DateTime.UtcNow;
                 document.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
 
+                // test metadata extraction
+                var metadata = _documentMetadataService.ExtractMetadata(result.ExtractedText);
+
                 // save the changes
                 await _documentRepository.SaveChangesAsync();
                 result.DocumentId = dto.DocumentId;
                 result.ProcessedAt = DateTime.UtcNow;
                 result.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
+                result.Metadata = metadata;
 
                 _logger.LogInformation(
                     "Document extraction completed. DocumentId: {DocumentId}, Pages: {PageCount}, ProcessingTimeMs: {Elapsed}",

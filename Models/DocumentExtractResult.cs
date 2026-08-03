@@ -1,4 +1,6 @@
-﻿namespace DocumentProcessor.Models
+﻿using DocumentProcessor.Dtos.Responses;
+
+namespace DocumentProcessor.Models
 {
     
     /// Represents the result of processing an uploaded document.
@@ -11,5 +13,8 @@
         public DateTime ProcessedAt { get; set; }
         public long ProcessingTimeMs { get; set; }
         public string ExtractedText { get; set; } = string.Empty;
+
+        public DocumentMetadataDto Metadata { get; set; } = new();
+
     }
 }
