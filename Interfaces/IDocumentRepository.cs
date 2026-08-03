@@ -8,7 +8,7 @@ namespace DocumentProcessor.Interfaces
         Task<Document> CreateAsync(Document document);
         Task UpdateAsync(Document document);
         Task<Document?> GetByIdAsync(Guid id);
-        Task<List<Document>> GetAllDocuments();
+        Task<(List<Document> Documents, int TotalCount)> GetDocumentsAsync(int page, int pageSize);
         Task SaveChangesAsync();
     }
 }

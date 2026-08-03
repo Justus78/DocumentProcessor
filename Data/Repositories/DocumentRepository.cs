@@ -41,16 +41,33 @@ namespace DocumentProcessor.Data.Repositories
                 .FirstOrDefaultAsync(x => x.Id == id);
         }
 
-        public async Task<List<Document>> GetAllDocuments()
+        //public async Task<List<Document>> GetAllDocuments()
+        //{
+        //    // return lost of document entities to the document processing service
+        //    return await _context.Documents.ToListAsync();            
+        //}
+
+        public async Task<(List<Document> Documents, int TotalCount)> GetDocumentsAsync( int page, int pageSize)
         {
-            // return lost of document entities to the document processing service
-            return await _context.Documents.ToListAsync();            
+            var query = _context.Documents
+                .AsQueryable();
+
+            var totalCount = await query.CountAsync();
+
+            var documents = await query
+                .OrderByDescending(d => d.UploadedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (documents, totalCount);
         }
 
         public async Task SaveChangesAsync()
         {
             await _context.SaveChangesAsync();
         }
+
 
     }
 }

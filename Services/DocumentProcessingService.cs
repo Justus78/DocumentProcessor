@@ -1,5 +1,6 @@
 ﻿using DocumentProcessor.Controllers;
 using DocumentProcessor.Dtos;
+using DocumentProcessor.Dtos.Responses;
 using DocumentProcessor.Infrastructure.Exceptions;
 using DocumentProcessor.Interfaces;
 using DocumentProcessor.Mappers;
@@ -104,6 +105,7 @@ namespace DocumentProcessor.Services
             catch (Exception ex)
             {
                 document.Status = DocumentStatus.Failed;
+                document.ErrorMesssage = ex.Message;
 
                 await _documentRepository.SaveChangesAsync();
 
@@ -116,14 +118,38 @@ namespace DocumentProcessor.Services
             } // end try catch
         } // end process task
 
-        public async Task<List<DocumentSummaryDto>> GetAllDocumentsAsync()
+        public async Task<PagedResultDto<DocumentSummaryDto>> GetAllDocumentsAsync(int page, int pageSize)
         {
-            var documents = await _documentRepository.GetAllDocuments();
+            // make sure the user doesnt add negative or large numbers
+            if (page < 1) {
+                page = 1;
+            }
 
-            return documents
-                .Select(DocumentMapper.MapToDocumentSummary)
-                .ToList();
-        } // end get all
+            if (pageSize < 1) {
+                pageSize = 10;
+            }
+
+            if (pageSize > 100) {
+                pageSize = 100;
+            }
+
+            var result = await _documentRepository
+                .GetDocumentsAsync(page, pageSize);
+
+            return new PagedResultDto<DocumentSummaryDto>
+            {
+                // adds the mapped document objects to the paginated dto
+                Items = result.Documents
+                    .Select(DocumentMapper.MapToDocumentSummary)
+                    .ToList(),
+
+                Page = page,
+
+                PageSize = pageSize,
+
+                TotalCount = result.TotalCount
+            };
+        }
 
         public async Task<DocumentDetailDto?> GetDocumentDetails(Guid id)
         {

@@ -20,9 +20,10 @@ namespace DocumentProcessor.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllDocuments()
+        public async Task<IActionResult> GetAllDocuments(int page = 1, int pageSize = 10)
         {
-            var documents = await _documentProcessingService.GetAllDocumentsAsync(); 
+            var documents = await _documentProcessingService
+                .GetAllDocumentsAsync(page, pageSize);
 
             return Ok(documents);
         }
