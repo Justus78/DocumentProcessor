@@ -1,4 +1,5 @@
-﻿using DocumentProcessor.Models;
+﻿using DocumentProcessor.Dtos.Requests;
+using DocumentProcessor.Models;
 using static DocumentProcessor.Dtos.DocumentDtos;
 
 namespace DocumentProcessor.Interfaces
@@ -8,7 +9,7 @@ namespace DocumentProcessor.Interfaces
         Task<Document> CreateAsync(Document document);
         Task UpdateAsync(Document document);
         Task<Document?> GetByIdAsync(Guid id);
-        Task<(List<Document> Documents, int TotalCount)> GetDocumentsAsync(int page, int pageSize);
+        Task<(List<Document> Documents, int TotalCount)> GetDocumentsAsync(DocumentQueryDto query);
         Task SaveChangesAsync();
     }
 }

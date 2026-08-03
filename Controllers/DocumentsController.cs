@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using DocumentProcessor.Dtos;
 using static DocumentProcessor.Dtos.DocumentDtos;
+using DocumentProcessor.Dtos.Requests;
 
 namespace DocumentProcessor.Controllers
 {
@@ -20,10 +21,10 @@ namespace DocumentProcessor.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllDocuments(int page = 1, int pageSize = 10)
+        public async Task<IActionResult> GetAllDocuments([FromQuery] DocumentQueryDto query)
         {
             var documents = await _documentProcessingService
-                .GetAllDocumentsAsync(page, pageSize);
+                .GetAllDocumentsAsync(query);
 
             return Ok(documents);
         }

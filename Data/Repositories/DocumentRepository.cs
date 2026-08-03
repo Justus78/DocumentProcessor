@@ -1,4 +1,5 @@
-﻿using DocumentProcessor.Interfaces;
+﻿using DocumentProcessor.Dtos.Requests;
+using DocumentProcessor.Interfaces;
 using DocumentProcessor.Mappers;
 using DocumentProcessor.Models;
 using Microsoft.EntityFrameworkCore;
@@ -47,20 +48,53 @@ namespace DocumentProcessor.Data.Repositories
         //    return await _context.Documents.ToListAsync();            
         //}
 
-        public async Task<(List<Document> Documents, int TotalCount)> GetDocumentsAsync( int page, int pageSize)
+        public async Task<(List<Document> Documents, int TotalCount)> GetDocumentsAsync(DocumentQueryDto query)
         {
-            var query = _context.Documents
+            var documents = _context.Documents
                 .AsQueryable();
 
-            var totalCount = await query.CountAsync();
+            if (query.Status.HasValue)
+            {
+                documents = documents
+                    .Where(d => d.Status == query.Status);
+            }
 
-            var documents = await query
-                .OrderByDescending(d => d.UploadedAt)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
+
+            if (!string.IsNullOrWhiteSpace(query.FileName))
+            {
+                documents = documents
+                    .Where(d => d.FileName.Contains(query.FileName));
+            }
+
+
+            if (query.FromDate.HasValue)
+            {
+                documents = documents
+                    .Where(d => d.UploadedAt >= query.FromDate);
+            }
+
+
+            if (query.ToDate.HasValue)
+            {
+                documents = documents
+                    .Where(d => d.UploadedAt <= query.ToDate);
+            }
+
+
+            var totalCount = await documents.CountAsync();
+
+
+            documents = documents
+                .OrderByDescending(d => d.UploadedAt);
+
+
+            var results = await documents
+                .Skip((query.Page - 1) * query.PageSize)
+                .Take(query.PageSize)
                 .ToListAsync();
 
-            return (documents, totalCount);
+
+            return (results, totalCount);
         }
 
         public async Task SaveChangesAsync()

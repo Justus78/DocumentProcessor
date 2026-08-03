@@ -1,5 +1,6 @@
 ﻿using DocumentProcessor.Controllers;
 using DocumentProcessor.Dtos;
+using DocumentProcessor.Dtos.Requests;
 using DocumentProcessor.Dtos.Responses;
 using DocumentProcessor.Infrastructure.Exceptions;
 using DocumentProcessor.Interfaces;
@@ -118,24 +119,13 @@ namespace DocumentProcessor.Services
             } // end try catch
         } // end process task
 
-        public async Task<PagedResultDto<DocumentSummaryDto>> GetAllDocumentsAsync(int page, int pageSize)
+        public async Task<PagedResultDto<DocumentSummaryDto>> GetAllDocumentsAsync(DocumentQueryDto query)
         {
-            // make sure the user doesnt add negative or large numbers
-            if (page < 1) {
-                page = 1;
-            }
-
-            if (pageSize < 1) {
-                pageSize = 10;
-            }
-
-            if (pageSize > 100) {
-                pageSize = 100;
-            }
 
             var result = await _documentRepository
-                .GetDocumentsAsync(page, pageSize);
+                .GetDocumentsAsync(query);
 
+            // return the paginated dtos
             return new PagedResultDto<DocumentSummaryDto>
             {
                 // adds the mapped document objects to the paginated dto
@@ -143,9 +133,9 @@ namespace DocumentProcessor.Services
                     .Select(DocumentMapper.MapToDocumentSummary)
                     .ToList(),
 
-                Page = page,
+                Page = query.Page,
 
-                PageSize = pageSize,
+                PageSize = query.PageSize,
 
                 TotalCount = result.TotalCount
             };
