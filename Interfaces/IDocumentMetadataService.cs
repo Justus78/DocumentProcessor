@@ -1,4 +1,4 @@
-﻿using DocumentProcessor.Dtos.Responses;
+﻿using DocumentProcessor.Dtos;
 
 namespace DocumentProcessor.Interfaces
 {

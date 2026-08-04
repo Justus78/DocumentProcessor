@@ -1,14 +1,14 @@
-﻿namespace DocumentProcessor.Dtos.Responses
+﻿namespace DocumentProcessor.Dtos
 {
     public class DocumentMetadataDto
     {
         public Guid DocumentId { get; set; }
-        public string DocumentType { get; set; } = "Unknown";
+        public string DocumentType { get; set; } = string.Empty;
         public int WordCount { get; set; }
         public int CharacterCount { get; set; }
         public int EstimatedReadingTimeMinutes { get; set; }
-        public string? DateFound { get; set; }
-        public decimal? AmountFound { get; set; }
         public string? InvoiceNumber { get; set; }
-    } // end dto
-} // end namespace
+        public decimal? InvoiceTotal { get; set; }
+        public string? DateFound { get; set; }
+    }
+}
