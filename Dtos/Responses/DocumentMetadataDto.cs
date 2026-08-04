@@ -2,7 +2,7 @@
 {
     public class DocumentMetadataDto
     {
-        
+        public Guid DocumentId { get; set; }
         public string DocumentType { get; set; } = "Unknown";
         public int WordCount { get; set; }
         public int CharacterCount { get; set; }

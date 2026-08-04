@@ -58,6 +58,55 @@ namespace DocumentProcessor.Migrations
 
                     b.ToTable("Documents");
                 });
+
+            modelBuilder.Entity("DocumentProcessor.Models.DocumentMetadata", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CharacterCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DateFound")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("EstimatedReadingTimeMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("InvoiceNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("InvoiceTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("WordCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("DocumentId");
+
+                    b.ToTable("Metadata");
+                });
+
+            modelBuilder.Entity("DocumentProcessor.Models.DocumentMetadata", b =>
+                {
+                    b.HasOne("DocumentProcessor.Models.Document", "Document")
+                        .WithOne("Metadata")
+                        .HasForeignKey("DocumentProcessor.Models.DocumentMetadata", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("DocumentProcessor.Models.Document", b =>
+                {
+                    b.Navigation("Metadata");
+                });
 #pragma warning restore 612, 618
         }
     }
