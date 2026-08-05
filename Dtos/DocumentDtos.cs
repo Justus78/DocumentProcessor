@@ -35,6 +35,7 @@ namespace DocumentProcessor.Dtos
             public DocumentStatus Status { get; set; }
             public int PageCount { get; set; }
             public long ProcessingTimeMs { get; set; }
+            public string DocumentType { get; set; } = string.Empty;
         } // end dto
 
         public class DocumentDetailDto
@@ -47,6 +48,8 @@ namespace DocumentProcessor.Dtos
             public int PageCount { get; set; }
             public long ProcessingTimeMs { get; set; }
             public string? ExtractedText { get; set; }
+            public DocumentMetadataDto? Metadata { get; set; }
+
         }
 
     } // end class

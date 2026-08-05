@@ -1,5 +1,4 @@
 ﻿using DocumentProcessor.Controllers;
-using DocumentProcessor.Dtos;
 using DocumentProcessor.Dtos.Requests;
 using DocumentProcessor.Dtos.Responses;
 using DocumentProcessor.Infrastructure.Exceptions;
@@ -62,13 +61,7 @@ namespace DocumentProcessor.Services
                 dto.File.Length);
 
             // create the initial db entry for the document
-            var document = new Document
-            {
-                Id = dto.DocumentId,
-                FileName = dto.File.FileName,
-                UploadedAt = DateTime.UtcNow,
-                Status = DocumentStatus.Processing,                
-            };
+            var document = DocumentMapper.CreateDocument(dto);
 
             // create the document in the db
             await _documentRepository.CreateAsync(document);
@@ -90,11 +83,7 @@ namespace DocumentProcessor.Services
                 stopwatch.Stop();
 
                 // update the tracked entity
-                document.Status = DocumentStatus.Completed;
-                document.ExtractedText = result.ExtractedText;
-                document.PageCount = result.PageCount;
-                document.ProcessedAt = DateTime.UtcNow;
-                document.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
+                DocumentMapper.UpdateAfterProcessing(document, result, stopwatch.ElapsedMilliseconds);
 
                 // returns metadata as a DTO to be sent to db repo
                 var metadataDto = _documentMetadataService.ExtractMetadata(result.ExtractedText);
@@ -128,8 +117,8 @@ namespace DocumentProcessor.Services
 
             catch (Exception ex)
             {
-                document.Status = DocumentStatus.Failed;
-                document.ErrorMesssage = ex.Message;
+                // map the error to the document
+                DocumentMapper.UpdateAfterFailure(document, ex);
 
                 await _documentRepository.SaveChangesAsync();
 

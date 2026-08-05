@@ -39,19 +39,14 @@ namespace DocumentProcessor.Data.Repositories
         public async Task<Document?> GetByIdAsync(Guid id)
         {
             return await _context.Documents
+                .Include(d => d.Metadata)
                 .FirstOrDefaultAsync(x => x.Id == id);
         }
 
-        //public async Task<List<Document>> GetAllDocuments()
-        //{
-        //    // return lost of document entities to the document processing service
-        //    return await _context.Documents.ToListAsync();            
-        //}
 
         public async Task<(List<Document> Documents, int TotalCount)> GetDocumentsAsync(DocumentQueryDto query)
         {
-            var documents = _context.Documents
-                .AsQueryable();
+            var documents = _context.Documents.Include(d => d.Metadata).AsQueryable();
 
             if (query.Status.HasValue)
             {
