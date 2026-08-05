@@ -18,22 +18,26 @@ namespace DocumentProcessor.Services
         private readonly ILogger<DocumentsController> _logger;
         private readonly IDocumentRepository _documentRepository;
         private readonly IDocumentMetadataService _documentMetadataService;
+        private readonly IDocumentMetadataRepository _documentMetadataRepository;
 
         public DocumentProcessingService(
             IPdfExtractionService pdfService, 
             IFileValidationService fileValidator,
             ILogger<DocumentsController> logger, 
             IDocumentRepository repository,
-            IDocumentMetadataService documentMetadataService)
+            IDocumentMetadataService documentMetadataService,
+            IDocumentMetadataRepository documentMetadataRepository
+            )
         {
             _pdfService = pdfService;
             _fileValidator = fileValidator;
             _logger = logger;
             _documentRepository = repository;
             _documentMetadataService = documentMetadataService;
+            _documentMetadataRepository = documentMetadataRepository;
         }
 
-        public async Task<DocumentExtractionResult> Process(DocumentDtos.DocumentSubmittedDto dto)
+        public async Task<DocumentExtractionResult> Process(DocumentSubmittedDto dto)
         {
             // Validate the uploaded file before processing.
             var validation = _fileValidator.Validate(dto.File);
@@ -66,7 +70,7 @@ namespace DocumentProcessor.Services
                 Status = DocumentStatus.Processing,                
             };
 
-            // add the document
+            // create the document in the db
             await _documentRepository.CreateAsync(document);
 
             try 
@@ -92,15 +96,26 @@ namespace DocumentProcessor.Services
                 document.ProcessedAt = DateTime.UtcNow;
                 document.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
 
-                // test metadata extraction
-                var metadata = _documentMetadataService.ExtractMetadata(result.ExtractedText);
+                // returns metadata as a DTO to be sent to db repo
+                var metadataDto = _documentMetadataService.ExtractMetadata(result.ExtractedText);
 
-                // save the changes
+                // add the document id to the metadata dto
+                metadataDto.DocumentId = document.Id;
+
+                // map the dto to an entity using the mapper
+                var metadata = DocumentMetadataMapper.ToEntity(metadataDto);
+
+                //save the metadata entity to the db
+                await _documentMetadataRepository.CreateAsync(metadata);
+
+                // save the changes for all tracked entities
                 await _documentRepository.SaveChangesAsync();
+
+
                 result.DocumentId = dto.DocumentId;
                 result.ProcessedAt = DateTime.UtcNow;
                 result.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
-                result.Metadata = metadata;
+                result.Metadata = metadataDto;
 
                 _logger.LogInformation(
                     "Document extraction completed. DocumentId: {DocumentId}, Pages: {PageCount}, ProcessingTimeMs: {Elapsed}",

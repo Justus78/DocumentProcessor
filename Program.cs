@@ -27,6 +27,7 @@ builder.Services.AddScoped<IFileValidationService, FileValidationService>();
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<IDocumentProcessingService, DocumentProcessingService>();
 builder.Services.AddScoped<IDocumentMetadataService, DocumentMetadataService>();
+builder.Services.AddScoped<IDocumentMetadataRepository, DocumentMetadataRepository>();
 
 // Loads DocumentProcessing settings from appsettings.json
 // and makes them available through dependency injection.

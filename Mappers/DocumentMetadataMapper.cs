@@ -1,5 +1,4 @@
 ﻿using DocumentProcessor.Dtos;
-using DocumentProcessor.Dtos.Metadata;
 using DocumentProcessor.Models;
 
 namespace DocumentProcessor.Mappers

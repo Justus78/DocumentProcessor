@@ -26,7 +26,7 @@ namespace DocumentProcessor.Services
             metadata.DateFound =
                 MetadataExtractor.ExtractDate(text);
 
-            metadata.AmountFound =
+            metadata.InvoiceTotal =
                 MetadataExtractor.ExtractInvoiceTotal(text);
 
             metadata.InvoiceNumber =
