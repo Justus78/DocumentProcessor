@@ -102,9 +102,7 @@ namespace DocumentProcessor.Mappers
                 ProcessingTimeMs = document.ProcessingTimeMs,
                 ExtractedText = document.ExtractedText,
 
-                Metadata = document.Metadata is null
-                    ? null
-                    : DocumentMetadataMapper.ToDto(document.Metadata)
+                Metadata = document.Metadata?.ToDto()
             };
         }
     }

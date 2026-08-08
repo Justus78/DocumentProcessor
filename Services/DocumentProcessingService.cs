@@ -1,5 +1,4 @@
-﻿using DocumentProcessor.Controllers;
-using DocumentProcessor.Dtos.Requests;
+﻿using DocumentProcessor.Dtos.Requests;
 using DocumentProcessor.Dtos.Responses;
 using DocumentProcessor.Infrastructure.Exceptions;
 using DocumentProcessor.Interfaces;
@@ -14,19 +13,18 @@ namespace DocumentProcessor.Services
     {
         private readonly IPdfExtractionService _pdfService;
         private readonly IFileValidationService _fileValidator;
-        private readonly ILogger<DocumentsController> _logger;
+        private readonly ILogger<DocumentProcessingService> _logger;
         private readonly IDocumentRepository _documentRepository;
         private readonly IDocumentMetadataService _documentMetadataService;
         private readonly IDocumentMetadataRepository _documentMetadataRepository;
 
         public DocumentProcessingService(
-            IPdfExtractionService pdfService, 
+            IPdfExtractionService pdfService,
             IFileValidationService fileValidator,
-            ILogger<DocumentsController> logger, 
+            ILogger<DocumentProcessingService> logger,
             IDocumentRepository repository,
             IDocumentMetadataService documentMetadataService,
-            IDocumentMetadataRepository documentMetadataRepository
-            )
+            IDocumentMetadataRepository documentMetadataRepository)
         {
             _pdfService = pdfService;
             _fileValidator = fileValidator;
@@ -38,37 +36,42 @@ namespace DocumentProcessor.Services
 
         public async Task<DocumentExtractionResult> Process(DocumentSubmittedDto dto)
         {
-            // Validate the uploaded file before processing.
+            // ============================================================
+            // Validation
+            // ============================================================
+
             var validation = _fileValidator.Validate(dto.File);
 
             if (!validation.IsValid)
             {
-                // log the warning with logger
                 _logger.LogWarning(
                     "Document upload failed validation. DocumentId: {DocumentId}. Reason: {Reason}",
                     dto.DocumentId,
                     validation.ErrorMessage);
 
-                // throw exception from middleware
                 throw new DocumentValidationException(validation.ErrorMessage);
             }
 
-            // log start before document extraction
             _logger.LogInformation(
                 "Starting document extraction. DocumentId: {DocumentId}, FileName: {FileName}, Size: {Size}",
                 dto.DocumentId,
                 dto.File.FileName,
                 dto.File.Length);
 
-            // create the initial db entry for the document
+            // ============================================================
+            // Create Initial Document
+            // ============================================================
+
             var document = DocumentMapper.CreateDocument(dto);
 
-            // create the document in the db
             await _documentRepository.CreateAsync(document);
 
-            try 
+            try
             {
-                // start extracting the document
+                // ========================================================
+                // PDF Extraction
+                // ========================================================
+
                 var stopwatch = Stopwatch.StartNew();
 
                 using var stream = dto.File.OpenReadStream();
@@ -77,47 +80,63 @@ namespace DocumentProcessor.Services
                     stream,
                     dto.File.FileName,
                     dto.DocumentId,
-                    stopwatch.ElapsedMilliseconds
-                 );
+                    stopwatch.ElapsedMilliseconds);
 
                 stopwatch.Stop();
 
-                // update the tracked entity
-                DocumentMapper.UpdateAfterProcessing(document, result, stopwatch.ElapsedMilliseconds);
+                var processingTime = stopwatch.ElapsedMilliseconds;
 
-                // returns metadata as a DTO to be sent to db repo
+                // ========================================================
+                // Update Document
+                // ========================================================
+
+                DocumentMapper.UpdateAfterProcessing(document, result, processingTime);
+
+                // ========================================================
+                // Extract Metadata
+                // ========================================================
+
                 var metadataDto = _documentMetadataService.ExtractMetadata(result.ExtractedText);
 
-                // add the document id to the metadata dto
                 metadataDto.DocumentId = document.Id;
 
-                // map the dto to an entity using the mapper
+                // ========================================================
+                // Persist Metadata
+                // ========================================================
+
                 var metadata = DocumentMetadataMapper.ToEntity(metadataDto);
 
-                //save the metadata entity to the db
                 await _documentMetadataRepository.CreateAsync(metadata);
 
-                // save the changes for all tracked entities
+                // ========================================================
+                // Save Changes
+                // ========================================================
+
                 await _documentRepository.SaveChangesAsync();
 
+                // ========================================================
+                // Build Response
+                // ========================================================
 
-                result.DocumentId = dto.DocumentId;
-                result.ProcessedAt = DateTime.UtcNow;
-                result.ProcessingTimeMs = stopwatch.ElapsedMilliseconds;
+                result.DocumentId = document.Id;
+                result.ProcessedAt = document.ProcessedAt;
+                result.ProcessingTimeMs = processingTime;
                 result.Metadata = metadataDto;
 
                 _logger.LogInformation(
                     "Document extraction completed. DocumentId: {DocumentId}, Pages: {PageCount}, ProcessingTimeMs: {Elapsed}",
-                    dto.DocumentId,
+                    document.Id,
                     result.PageCount,
-                    stopwatch.ElapsedMilliseconds);
+                    processingTime);
 
                 return result;
-            } 
-
+            }
             catch (Exception ex)
             {
-                // map the error to the document
+                // ========================================================
+                // Handle Processing Failure
+                // ========================================================
+
                 DocumentMapper.UpdateAfterFailure(document, ex);
 
                 await _documentRepository.SaveChangesAsync();
@@ -128,27 +147,23 @@ namespace DocumentProcessor.Services
                     document.Id);
 
                 throw;
-            } // end try catch
-        } // end process task
+            }
+        }
 
-        public async Task<PagedResultDto<DocumentSummaryDto>> GetAllDocumentsAsync(DocumentQueryDto query)
+        public async Task<PagedResultDto<DocumentSummaryDto>> GetAllDocumentsAsync(
+            DocumentQueryDto query)
         {
-
             var result = await _documentRepository
                 .GetDocumentsAsync(query);
 
-            // return the paginated dtos
             return new PagedResultDto<DocumentSummaryDto>
             {
-                // adds the mapped document objects to the paginated dto
                 Items = result.Documents
                     .Select(DocumentMapper.MapToDocumentSummary)
                     .ToList(),
 
                 Page = query.Page,
-
                 PageSize = query.PageSize,
-
                 TotalCount = result.TotalCount
             };
         }
@@ -157,9 +172,12 @@ namespace DocumentProcessor.Services
         {
             var document = await _documentRepository.GetByIdAsync(id);
 
-            if (document == null) { return null; } 
+            if (document is null)
+            {
+                return null;
+            }
 
             return document.MapToDocumentDetail();
-        } // end get by id
-    } // end service
-} // end namespace
+        }
+    }
+}

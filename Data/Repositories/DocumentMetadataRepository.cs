@@ -18,8 +18,6 @@ namespace DocumentProcessor.Data.Repositories
         {
            _context.Metadata.Add(metadata);
 
-            await _context.SaveChangesAsync();
-
             return metadata;
         }
 
