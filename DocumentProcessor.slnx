@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="DocumentProcessor.csproj" />
+  <Project Path="DocumentProcessor.Test/DocumentProcessor.Test.csproj" Id="ff7aece0-ad77-4988-8a22-197191aeb699" />
 </Solution>

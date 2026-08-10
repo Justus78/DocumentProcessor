@@ -71,7 +71,7 @@ namespace DocumentProcessor.Extraction
         {
             var match = Regex.Match(
                 text,
-                @"Invoice\s*(?:No|#)?\s*:?\s*([A-Za-z0-9\-]+)",
+                @"Invoice\s*(?:No|#)?\s*:?\s*(\d+)",
                 RegexOptions.IgnoreCase);
 
             return match.Success
