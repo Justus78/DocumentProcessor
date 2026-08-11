@@ -263,5 +263,18 @@ namespace DocumentProcessor.Tests.Extraction
             // Assert
             Assert.Null(result);
         }
+
+        [Fact]
+        public void ExtractInvoiceNumber_WithNoInvoiceWord_ReturnsNull()
+        {
+            // Arrange
+            var text = "This document does not contain the search word.";
+
+            // Act
+            var result = MetadataExtractor.ExtractInvoiceNumber(text);
+
+            // Assert
+            Assert.Null(result);
+        }
     }
 }
