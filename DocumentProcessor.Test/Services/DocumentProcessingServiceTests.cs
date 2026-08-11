@@ -484,6 +484,396 @@ namespace DocumentProcessor.Test.Services
             _documentRepository.Verify(
                 x => x.SaveChangesAsync(),
                 Times.Once);
-        }
+        } // end test
+
+        [Fact]
+        public async Task Process_WithValidFile_CreatesDocument()
+        {
+            // ============================================================
+            // ARRANGE
+            // ============================================================
+            //
+            // We need to get the service far enough into the Process()
+            // method that it reaches:
+            //
+            //     _documentRepository.CreateAsync(document);
+            //
+            // Therefore, we need to configure the dependencies that
+            // Process() uses before that point.
+            // ============================================================
+
+            // Create a fake uploaded file.
+            //
+            // We don't need a real PDF because the PDF extraction service
+            // is mocked.
+            var file = new FormFile(
+                new MemoryStream(),
+                0,
+                0,
+                "file",
+                "test.pdf");
+
+            // Create the DTO that would normally come from the controller.
+            var dto = new DocumentSubmittedDto
+            {
+                File = file
+            };
+
+            // ------------------------------------------------------------
+            // Make the file validator report SUCCESS.
+            // ------------------------------------------------------------
+            //
+            // If validation failed, Process() would throw an exception
+            // before creating the Document.
+            _fileValidator
+                .Setup(x => x.Validate(It.IsAny<IFormFile>()))
+                .Returns(new FileValidationResult
+                {
+                    IsValid = true
+                });
+
+            // ------------------------------------------------------------
+            // Mock the PDF extraction service.
+            // ------------------------------------------------------------
+            //
+            // Process() continues past document creation and eventually
+            // calls the PDF extraction service.
+            //
+            // We need to give it a result so the rest of the method can
+            // complete successfully.
+            _pdfService
+                .Setup(x => x.Extract(
+                    It.IsAny<Stream>(),
+                    It.IsAny<string>(),
+                    It.IsAny<Guid>(),
+                    It.IsAny<long>()))
+                .Returns(new DocumentExtractionResult
+                {
+                    DocumentId = dto.DocumentId,
+                    FileName = "test.pdf",
+                    PageCount = 1,
+                    ExtractedText = "Test document",
+                    ProcessedAt = DateTime.UtcNow
+                });
+
+            // ------------------------------------------------------------
+            // Mock metadata extraction.
+            // ------------------------------------------------------------
+            //
+            // Process() also extracts metadata after PDF extraction.
+            //
+            // We don't care about testing metadata extraction here.
+            // We just need the dependency to return a valid result.
+            _documentMetadataService
+                .Setup(x => x.ExtractMetadata(It.IsAny<string>()))
+                .Returns(new DocumentMetadataDto
+                {
+                    DocumentId = dto.DocumentId,
+                    DocumentType = "Unknown",
+                    WordCount = 2,
+                    CharacterCount = 13,
+                    EstimatedReadingTimeMinutes = 1
+                });
+
+            // ------------------------------------------------------------
+            // Mock repository operations.
+            // ------------------------------------------------------------
+            //
+            // CreateAsync() returns a Task<Document>, so we need to tell
+            // Moq what Document it should return.
+            //
+            // The actual return value isn't the important part of this
+            // particular test. We are mainly interested in verifying that
+            // CreateAsync() was called.
+            _documentRepository
+                .Setup(x => x.CreateAsync(It.IsAny<Document>()))
+                .ReturnsAsync((Document document) => document);
+
+            // SaveChangesAsync() is also called later in Process().
+            //
+            // We configure it so the test can successfully reach the
+            // return statement.
+            _documentRepository
+                .Setup(x => x.SaveChangesAsync())
+                .Returns(Task.CompletedTask);
+
+
+            // ============================================================
+            // ACT
+            // ============================================================
+            //
+            // Execute the REAL DocumentProcessingService.
+            //
+            // All of its dependencies are mocked.
+            await _service.Process(dto);
+
+
+            // ============================================================
+            // ASSERT
+            // ============================================================
+            //
+            // Verify that DocumentProcessingService called the repository's
+            // CreateAsync() method exactly ONE time.
+            //
+            // It.IsAny<Document>() means:
+            //
+            // "We don't care about the exact Document object for this
+            // test. We only care that a Document was passed to CreateAsync."
+            //
+            // Times.Once means the method must have been called exactly
+            // once.
+            _documentRepository.Verify(
+                x => x.CreateAsync(It.IsAny<Document>()),
+                Times.Once);
+        } // end test
+
+        [Fact]
+        public async Task Process_WithValidFile_CreatesDocumentMetadata()
+        {
+            // ============================================================
+            // ARRANGE
+            // ============================================================
+
+            // Create a fake uploaded file.
+            //
+            // We don't need a real PDF because the PDF extraction service
+            // is mocked.
+            var file = new FormFile(
+                new MemoryStream(),
+                0,
+                0,
+                "file",
+                "test.pdf");
+
+            // Create the DTO that would normally come from the controller.
+            var dto = new DocumentSubmittedDto
+            {
+                File = file
+            };
+
+            // ------------------------------------------------------------
+            // Configure file validation
+            // ------------------------------------------------------------
+            //
+            // We want processing to continue, so the validator must
+            // report that the file is valid.
+            _fileValidator
+                .Setup(x => x.Validate(It.IsAny<IFormFile>()))
+                .Returns(new FileValidationResult
+                {
+                    IsValid = true
+                });
+
+            // ------------------------------------------------------------
+            // Configure PDF extraction
+            // ------------------------------------------------------------
+            //
+            // Pretend that the PDF extraction was successful and returned
+            // some text.
+            _pdfService
+                .Setup(x => x.Extract(
+                    It.IsAny<Stream>(),
+                    It.IsAny<string>(),
+                    It.IsAny<Guid>(),
+                    It.IsAny<long>()))
+                .Returns(new DocumentExtractionResult
+                {
+                    DocumentId = dto.DocumentId,
+                    FileName = "test.pdf",
+                    PageCount = 1,
+                    ExtractedText = "Invoice No 12345",
+                    ProcessedAt = DateTime.UtcNow
+                });
+
+            // ------------------------------------------------------------
+            // Configure metadata extraction
+            // ------------------------------------------------------------
+            //
+            // Pretend that our metadata service examined the extracted
+            // text and found this information.
+            var metadataDto = new DocumentMetadataDto
+            {
+                DocumentId = dto.DocumentId,
+                DocumentType = "Invoice",
+                WordCount = 3,
+                CharacterCount = 18,
+                EstimatedReadingTimeMinutes = 1,
+                InvoiceNumber = "12345"
+            };
+
+            _documentMetadataService
+                .Setup(x => x.ExtractMetadata(It.IsAny<string>()))
+                .Returns(metadataDto);
+
+            // ------------------------------------------------------------
+            // Configure document repository
+            // ------------------------------------------------------------
+            //
+            // Process() creates the Document before it creates the
+            // metadata, so we need CreateAsync() to succeed.
+            _documentRepository
+                .Setup(x => x.CreateAsync(It.IsAny<Document>()))
+                .ReturnsAsync((Document document) => document);
+
+            // Process() calls SaveChangesAsync() at the end.
+            _documentRepository
+                .Setup(x => x.SaveChangesAsync())
+                .Returns(Task.CompletedTask);
+
+            // ------------------------------------------------------------
+            // Configure metadata repository
+            // ------------------------------------------------------------
+            //
+            // We don't actually want to write anything to the database.
+            //
+            // We just want CreateAsync() to successfully accept the
+            // metadata entity.
+            _documentMetadataRepository
+                .Setup(x => x.CreateAsync(It.IsAny<DocumentMetadata>()))
+                .ReturnsAsync((DocumentMetadata metadata) => metadata);
+
+
+            // ============================================================
+            // ACT
+            // ============================================================
+
+            // Run the REAL DocumentProcessingService.
+            //
+            // All of its dependencies are mocked.
+            await _service.Process(dto);
+
+
+            // ============================================================
+            // ASSERT
+            // ============================================================
+
+            // Verify that the metadata repository was called exactly once.
+            //
+            // This proves that DocumentProcessingService took the metadata
+            // returned by IDocumentMetadataService and attempted to
+            // persist it through IDocumentMetadataRepository.
+            _documentMetadataRepository.Verify(
+                x => x.CreateAsync(It.IsAny<DocumentMetadata>()),
+                Times.Once);
+        } // end test
+
+        [Fact]
+        public async Task Process_WithValidFile_SavesChanges()
+        {
+            // ============================================================
+            // ARRANGE
+            // ============================================================
+
+            // Create a fake uploaded file.
+            var file = new FormFile(
+                new MemoryStream(),
+                0,
+                0,
+                "file",
+                "test.pdf");
+
+            // Create the DTO that would normally come from the controller.
+            var dto = new DocumentSubmittedDto
+            {
+                File = file
+            };
+
+            // ------------------------------------------------------------
+            // File validation
+            // ------------------------------------------------------------
+            //
+            // Allow processing to continue.
+            _fileValidator
+                .Setup(x => x.Validate(It.IsAny<IFormFile>()))
+                .Returns(new FileValidationResult
+                {
+                    IsValid = true
+                });
+
+            // ------------------------------------------------------------
+            // PDF extraction
+            // ------------------------------------------------------------
+            //
+            // Pretend that the PDF was successfully processed.
+            _pdfService
+                .Setup(x => x.Extract(
+                    It.IsAny<Stream>(),
+                    It.IsAny<string>(),
+                    It.IsAny<Guid>(),
+                    It.IsAny<long>()))
+                .Returns(new DocumentExtractionResult
+                {
+                    DocumentId = dto.DocumentId,
+                    FileName = "test.pdf",
+                    PageCount = 1,
+                    ExtractedText = "Invoice No 12345",
+                    ProcessedAt = DateTime.UtcNow
+                });
+
+            // ------------------------------------------------------------
+            // Metadata extraction
+            // ------------------------------------------------------------
+            //
+            // Pretend that metadata extraction was successful.
+            _documentMetadataService
+                .Setup(x => x.ExtractMetadata(It.IsAny<string>()))
+                .Returns(new DocumentMetadataDto
+                {
+                    DocumentId = dto.DocumentId,
+                    DocumentType = "Invoice",
+                    WordCount = 3,
+                    CharacterCount = 18,
+                    EstimatedReadingTimeMinutes = 1,
+                    InvoiceNumber = "12345"
+                });
+
+            // ------------------------------------------------------------
+            // Document repository
+            // ------------------------------------------------------------
+            //
+            // CreateAsync() must succeed so processing can continue.
+            _documentRepository
+                .Setup(x => x.CreateAsync(It.IsAny<Document>()))
+                .ReturnsAsync((Document document) => document);
+
+            // ------------------------------------------------------------
+            // Metadata repository
+            // ------------------------------------------------------------
+            //
+            // CreateAsync() must also succeed.
+            _documentMetadataRepository
+                .Setup(x => x.CreateAsync(It.IsAny<DocumentMetadata>()))
+                .ReturnsAsync((DocumentMetadata metadata) => metadata);
+
+            // ------------------------------------------------------------
+            // SaveChangesAsync()
+            // ------------------------------------------------------------
+            //
+            // Tell Moq that SaveChangesAsync() should complete successfully.
+            _documentRepository
+                .Setup(x => x.SaveChangesAsync())
+                .Returns(Task.CompletedTask);
+
+
+            // ============================================================
+            // ACT
+            // ============================================================
+
+            // Run the real service.
+            await _service.Process(dto);
+
+
+            // ============================================================
+            // ASSERT
+            // ============================================================
+
+            // Verify that SaveChangesAsync() was called exactly once.
+            //
+            // This proves that the service actually persisted its changes
+            // after successfully processing the document and metadata.
+            _documentRepository.Verify(
+                x => x.SaveChangesAsync(),
+                Times.Once);
+        } // end test
     }
 }

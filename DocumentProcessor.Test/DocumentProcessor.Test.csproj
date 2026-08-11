@@ -16,6 +16,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<None Include="..\SampleDocuments\**\*"
+			  Link="SampleDocuments\%(RecursiveDir)%(Filename)%(Extension)"
+			  CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\DocumentProcessor.csproj" />
 	</ItemGroup>
 
