@@ -5,6 +5,7 @@ using DocumentProcessor.Interfaces;
 using DocumentProcessor.Models;
 using DocumentProcessor.Services;
 using Microsoft.EntityFrameworkCore;
+using OpenAI.Chat;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,11 +36,30 @@ builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<IDocumentProcessingService, DocumentProcessingService>();
 builder.Services.AddScoped<IDocumentMetadataService, DocumentMetadataService>();
 builder.Services.AddScoped<IDocumentMetadataRepository, DocumentMetadataRepository>();
+builder.Services.AddScoped<IDocumentAnalysisService, OpenAIDocumentAnalysisService>();
 
 // Loads DocumentProcessing settings from appsettings.json
 // and makes them available through dependency injection.
 builder.Services.Configure<DocumentProcessingOptions>(
     builder.Configuration.GetSection("DocumentProcessing"));
+
+builder.Services.Configure<OpenAIOptions>(
+    builder.Configuration.GetSection("OpenAI"));
+
+builder.Services.AddSingleton(sp =>
+{
+    var apiKey = builder.Configuration["OpenAI:ApiKey"];
+
+    if (string.IsNullOrWhiteSpace(apiKey))
+    {
+        throw new InvalidOperationException(
+            "OpenAI API key is not configured.");
+    }
+
+    return new ChatClient(
+        model: "gpt-4o-mini",
+        apiKey: apiKey);
+});
 
 var app = builder.Build();
 
