@@ -48,8 +48,7 @@ namespace DocumentProcessor.Data.Repositories
         // ============================================================
         // Get Documents
         // ============================================================
-        public async Task<(List<Document> Documents, int TotalCount)> GetDocumentsAsync(
-            DocumentQueryDto query)
+        public async Task<(List<Document> Documents, int TotalCount)> GetDocumentsAsync(DocumentQueryDto query)
         {
             var documents = _context.Documents
                 .Include(d => d.Metadata)
@@ -81,8 +80,22 @@ namespace DocumentProcessor.Data.Repositories
 
             var totalCount = await documents.CountAsync();
 
-            documents = documents
-                .OrderByDescending(d => d.UploadedAt);
+            documents = query.SortBy?.ToLowerInvariant() switch
+            {
+                "filename" => query.SortDescending
+                    ? documents.OrderByDescending(d => d.FileName)
+                    : documents.OrderBy(d => d.FileName),
+
+                "status" => query.SortDescending
+                    ? documents.OrderByDescending(d => d.Status)
+                    : documents.OrderBy(d => d.Status),
+
+                "uploadedat" => query.SortDescending
+                    ? documents.OrderByDescending(d => d.UploadedAt)
+                    : documents.OrderBy(d => d.UploadedAt),
+
+                _ => documents.OrderByDescending(d => d.UploadedAt)
+            };
 
             var results = await documents
                 .Skip((query.Page - 1) * query.PageSize)
@@ -91,7 +104,6 @@ namespace DocumentProcessor.Data.Repositories
 
             return (results, totalCount);
         }
-
         // ============================================================
         // Save Changes
         // ============================================================

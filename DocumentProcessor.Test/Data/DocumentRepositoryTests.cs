@@ -1143,6 +1143,404 @@ namespace DocumentProcessor.Test.Data
                 updatedDocument.Status);
         } // end test
 
+        [Fact]
+        public async Task GetDocumentsAsync_SortsByFileNameAscending()
+        {
+            // ============================================================
+            // Arrange
+            // ============================================================
+
+            var documents = new List<Document>
+    {
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "zebra.pdf",
+            UploadedAt = new DateTime(2026, 8, 1),
+            Status = DocumentStatus.Completed
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "apple.pdf",
+            UploadedAt = new DateTime(2026, 8, 2),
+            Status = DocumentStatus.Completed
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "middle.pdf",
+            UploadedAt = new DateTime(2026, 8, 3),
+            Status = DocumentStatus.Completed
+        }
+    };
+
+            await _context.Documents.AddRangeAsync(documents);
+            await _context.SaveChangesAsync();
+
+
+            var query = new DocumentQueryDto
+            {
+                SortBy = "filename",
+                SortDescending = false,
+                Page = 1,
+                PageSize = 10
+            };
+
+
+            // ============================================================
+            // Act
+            // ============================================================
+
+            var result = await _repository.GetDocumentsAsync(query);
+
+
+            // ============================================================
+            // Assert
+            // ============================================================
+
+            Assert.Equal(3, result.Documents.Count);
+
+            Assert.Equal(
+                "apple.pdf",
+                result.Documents[0].FileName);
+
+            Assert.Equal(
+                "middle.pdf",
+                result.Documents[1].FileName);
+
+            Assert.Equal(
+                "zebra.pdf",
+                result.Documents[2].FileName);
+        } // end test
+
+        [Fact]
+        public async Task GetDocumentsAsync_SortsByFileNameDescending()
+        {
+            // ============================================================
+            // Arrange
+            // ============================================================
+
+            var documents = new List<Document>
+    {
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "zebra.pdf",
+            UploadedAt = new DateTime(2026, 8, 1),
+            Status = DocumentStatus.Completed
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "apple.pdf",
+            UploadedAt = new DateTime(2026, 8, 2),
+            Status = DocumentStatus.Completed
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "middle.pdf",
+            UploadedAt = new DateTime(2026, 8, 3),
+            Status = DocumentStatus.Completed
+        }
+    };
+
+            await _context.Documents.AddRangeAsync(documents);
+            await _context.SaveChangesAsync();
+
+
+            var query = new DocumentQueryDto
+            {
+                SortBy = "filename",
+                SortDescending = true,
+                Page = 1,
+                PageSize = 10
+            };
+
+
+            // ============================================================
+            // Act
+            // ============================================================
+
+            var result = await _repository.GetDocumentsAsync(query);
+
+
+            // ============================================================
+            // Assert
+            // ============================================================
+
+            Assert.Equal(3, result.Documents.Count);
+
+            Assert.Equal(
+                "zebra.pdf",
+                result.Documents[0].FileName);
+
+            Assert.Equal(
+                "middle.pdf",
+                result.Documents[1].FileName);
+
+            Assert.Equal(
+                "apple.pdf",
+                result.Documents[2].FileName);
+        } // end test
+
+        [Fact]
+        public async Task GetDocumentsAsync_SortsByUploadedAtAscending()
+        {
+            // ============================================================
+            // Arrange
+            // ============================================================
+
+            var documents = new List<Document>
+    {
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "document3.pdf",
+            UploadedAt = new DateTime(2026, 8, 3),
+            Status = DocumentStatus.Completed
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "document1.pdf",
+            UploadedAt = new DateTime(2026, 8, 1),
+            Status = DocumentStatus.Completed
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "document2.pdf",
+            UploadedAt = new DateTime(2026, 8, 2),
+            Status = DocumentStatus.Completed
+        }
+    };
+
+            await _context.Documents.AddRangeAsync(documents);
+            await _context.SaveChangesAsync();
+
+
+            var query = new DocumentQueryDto
+            {
+                SortBy = "uploadedat",
+                SortDescending = false,
+                Page = 1,
+                PageSize = 10
+            };
+
+
+            // ============================================================
+            // Act
+            // ============================================================
+
+            var result = await _repository.GetDocumentsAsync(query);
+
+
+            // ============================================================
+            // Assert
+            // ============================================================
+
+            Assert.Equal(3, result.Documents.Count);
+
+            Assert.Equal(
+                "document1.pdf",
+                result.Documents[0].FileName);
+
+            Assert.Equal(
+                "document2.pdf",
+                result.Documents[1].FileName);
+
+            Assert.Equal(
+                "document3.pdf",
+                result.Documents[2].FileName);
+        }  // end test
+
+        [Fact]
+        public async Task GetDocumentsAsync_SortsByUploadedAtDescending()
+        {
+            // ============================================================
+            // Arrange
+            // ============================================================
+
+            var documents = new List<Document>
+    {
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "document1.pdf",
+            UploadedAt = new DateTime(2026, 8, 1),
+            Status = DocumentStatus.Completed
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "document3.pdf",
+            UploadedAt = new DateTime(2026, 8, 3),
+            Status = DocumentStatus.Completed
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "document2.pdf",
+            UploadedAt = new DateTime(2026, 8, 2),
+            Status = DocumentStatus.Completed
+        }
+    };
+
+            await _context.Documents.AddRangeAsync(documents);
+            await _context.SaveChangesAsync();
+
+
+            var query = new DocumentQueryDto
+            {
+                SortBy = "uploadedat",
+                SortDescending = true,
+                Page = 1,
+                PageSize = 10
+            };
+
+
+            // ============================================================
+            // Act
+            // ============================================================
+
+            var result = await _repository.GetDocumentsAsync(query);
+
+
+            // ============================================================
+            // Assert
+            // ============================================================
+
+            Assert.Equal(3, result.Documents.Count);
+
+            Assert.Equal(
+                "document3.pdf",
+                result.Documents[0].FileName);
+
+            Assert.Equal(
+                "document2.pdf",
+                result.Documents[1].FileName);
+
+            Assert.Equal(
+                "document1.pdf",
+                result.Documents[2].FileName);
+        } // end test
+
+        [Fact]
+        public async Task GetDocumentsAsync_FiltersByStatusAndFileName()
+        {
+            // ============================================================
+            // Arrange
+            // ============================================================
+
+            var documents = new List<Document>
+    {
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "invoice-001.pdf",
+            UploadedAt = new DateTime(2026, 8, 1),
+            Status = DocumentStatus.Completed
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "invoice-002.pdf",
+            UploadedAt = new DateTime(2026, 8, 2),
+            Status = DocumentStatus.Processing
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "invoice-003.pdf",
+            UploadedAt = new DateTime(2026, 8, 3),
+            Status = DocumentStatus.Completed
+        },
+
+        new Document
+        {
+            Id = Guid.NewGuid(),
+            FileName = "report.pdf",
+            UploadedAt = new DateTime(2026, 8, 4),
+            Status = DocumentStatus.Completed
+        }
+    };
+
+            await _context.Documents.AddRangeAsync(documents);
+            await _context.SaveChangesAsync();
+
+
+            // ============================================================
+            // Create the query
+            // ============================================================
+
+            var query = new DocumentQueryDto
+            {
+                Status = DocumentStatus.Completed,
+                FileName = "invoice",
+                Page = 1,
+                PageSize = 10
+            };
+
+
+            // ============================================================
+            // Act
+            // ============================================================
+
+            var result = await _repository.GetDocumentsAsync(query);
+
+
+            // ============================================================
+            // Assert
+            // ============================================================
+
+            // Only two documents should match BOTH filters:
+            //
+            // invoice-001 -> Completed
+            // invoice-003 -> Completed
+
+            Assert.Equal(2, result.TotalCount);
+
+            Assert.Equal(2, result.Documents.Count);
+
+
+            // Verify the correct documents were returned.
+
+            Assert.Contains(
+                result.Documents,
+                document => document.FileName == "invoice-001.pdf");
+
+            Assert.Contains(
+                result.Documents,
+                document => document.FileName == "invoice-003.pdf");
+
+
+            // Make sure the Processing invoice was excluded.
+
+            Assert.DoesNotContain(
+                result.Documents,
+                document => document.FileName == "invoice-002.pdf");
+
+
+            // Make sure the Completed report was excluded because
+            // it doesn't match the filename filter.
+
+            Assert.DoesNotContain(
+                result.Documents,
+                document => document.FileName == "report.pdf");
+        } // end test
+
 
         // ============================================================
         // DISPOSE

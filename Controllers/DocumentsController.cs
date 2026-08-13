@@ -1,14 +1,13 @@
-﻿using DocumentProcessor.Data.Repositories;
+﻿using DocumentProcessor.Dtos.Requests;
 using DocumentProcessor.Interfaces;
-using DocumentProcessor.Models;
 using Microsoft.AspNetCore.Mvc;
-using System.Diagnostics;
-using DocumentProcessor.Dtos;
 using static DocumentProcessor.Dtos.DocumentDtos;
-using DocumentProcessor.Dtos.Requests;
 
 namespace DocumentProcessor.Controllers
 {
+    /// <summary>
+    /// Provides endpoints for uploading, processing, and retrieving documents.
+    /// </summary>
     [ApiController]
     [Route("api/documents")]
     public class DocumentsController : ControllerBase
@@ -20,8 +19,19 @@ namespace DocumentProcessor.Controllers
             _documentProcessingService = documentProcessingService;
         }
 
+        /// <summary>
+        /// Retrieves a paginated list of documents.
+        /// </summary>
+        /// <param name="query">
+        /// Filtering, sorting, and pagination parameters.
+        /// </param>
+        /// <returns>
+        /// A paginated collection of documents matching the specified criteria.
+        /// </returns>
         [HttpGet]
-        public async Task<IActionResult> GetAllDocuments([FromQuery] DocumentQueryDto query)
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetAllDocuments(
+            [FromQuery] DocumentQueryDto query)
         {
             var documents = await _documentProcessingService
                 .GetAllDocumentsAsync(query);
@@ -29,23 +39,42 @@ namespace DocumentProcessor.Controllers
             return Ok(documents);
         }
 
+
+        /// <summary>
+        /// Retrieves a document by its unique identifier.
+        /// </summary>
+        /// <param name="id">The unique identifier of the document.</param>
+        /// <returns>The requested document and its metadata.</returns>
         [HttpGet("{id:Guid}")]
-        public async Task<IActionResult> GetDocumentByIdAsync([FromRoute] Guid id)
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetDocumentByIdAsync(
+            [FromRoute] Guid id)
         {
-            var document = await _documentProcessingService.GetDocumentDetails(id);
+            var document = await _documentProcessingService
+                .GetDocumentDetails(id);
 
             return Ok(document);
         }
 
 
+        /// <summary>
+        /// Uploads and processes a document.
+        /// </summary>
+        /// <param name="dto">
+        /// The document file submitted for processing.
+        /// </param>
+        /// <returns>
+        /// The result of document extraction and metadata processing.
+        /// </returns>
         [HttpPost("extract")]
-        public async Task<IActionResult> Extract(DocumentSubmittedDto dto)
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> Extract([FromForm] DocumentSubmittedDto dto)
         {
             var result = await _documentProcessingService.Process(dto);
 
             return Ok(result);
-
-        } // end post extract
-
-    } // end controller
-} // end namespace
+        }
+    }
+}
