@@ -10,7 +10,8 @@
 		$(DefaultItemExcludes);
 		DocumentProcessor.Test\**;
 	</DefaultItemExcludes>
-</PropertyGroup>
+  <UserSecretsId>183ff335-23b4-4298-928a-73ca063f4b01</UserSecretsId>
+  </PropertyGroup>
 
 <ItemGroup>
 	<PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />

@@ -30,6 +30,19 @@ builder.Services.AddDbContext<DocumentDbContext>(options =>
             "DefaultConnection"));
 });
 
+var openAiApiKey = builder.Configuration["OpenAI:ApiKey"];
+
+if (string.IsNullOrWhiteSpace(openAiApiKey))
+{
+    throw new InvalidOperationException(
+        "OpenAI API key is not configured.");
+}
+
+builder.Services.AddSingleton(
+    new ChatClient(
+        "gpt-4.1-mini",
+        openAiApiKey));
+
 builder.Services.AddScoped<IPdfExtractionService, PdfExtractionService>();
 builder.Services.AddScoped<IFileValidationService, FileValidationService>();
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
