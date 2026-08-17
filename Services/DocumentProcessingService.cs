@@ -17,6 +17,13 @@ namespace DocumentProcessor.Services
         private readonly IDocumentRepository _documentRepository;
         private readonly IDocumentMetadataService _documentMetadataService;
         private readonly IDocumentMetadataRepository _documentMetadataRepository;
+        private readonly IDocumentAnalysisService _documentAnalysisService;
+        private IPdfExtractionService object1;
+        private IFileValidationService object2;
+        private ILogger<DocumentProcessingService> object3;
+        private IDocumentRepository object4;
+        private IDocumentMetadataService object5;
+        private IDocumentMetadataRepository object6;
 
         public DocumentProcessingService(
             IPdfExtractionService pdfService,
@@ -24,7 +31,8 @@ namespace DocumentProcessor.Services
             ILogger<DocumentProcessingService> logger,
             IDocumentRepository repository,
             IDocumentMetadataService documentMetadataService,
-            IDocumentMetadataRepository documentMetadataRepository)
+            IDocumentMetadataRepository documentMetadataRepository,
+            IDocumentAnalysisService documentAnalysisService)
         {
             _pdfService = pdfService;
             _fileValidator = fileValidator;
@@ -32,6 +40,17 @@ namespace DocumentProcessor.Services
             _documentRepository = repository;
             _documentMetadataService = documentMetadataService;
             _documentMetadataRepository = documentMetadataRepository;
+            _documentAnalysisService = documentAnalysisService;
+        }
+
+        public DocumentProcessingService(IPdfExtractionService object1, IFileValidationService object2, ILogger<DocumentProcessingService> object3, IDocumentRepository object4, IDocumentMetadataService object5, IDocumentMetadataRepository object6)
+        {
+            this.object1 = object1;
+            this.object2 = object2;
+            this.object3 = object3;
+            this.object4 = object4;
+            this.object5 = object5;
+            this.object6 = object6;
         }
 
         public async Task<DocumentExtractionResult> Process(DocumentSubmittedDto dto)
@@ -87,8 +106,17 @@ namespace DocumentProcessor.Services
                 var processingTime = stopwatch.ElapsedMilliseconds;
 
                 // ========================================================
+                // AI Document Analysis
+                // ========================================================
+
+                var analysis = await _documentAnalysisService
+                    .AnalyzeAsync(result.ExtractedText);
+
+                // ========================================================
                 // Update Document
                 // ========================================================
+
+
 
                 DocumentMapper.UpdateAfterProcessing(document, result, processingTime);
 

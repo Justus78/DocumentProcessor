@@ -1,6 +1,7 @@
 ﻿using DocumentProcessor.Dtos;
 using DocumentProcessor.Interfaces;
 using OpenAI.Chat;
+using System.Text.Json;
 
 namespace DocumentProcessor.Services
 {
@@ -25,8 +26,7 @@ namespace DocumentProcessor.Services
         /// <returns>
         /// A structured result containing the AI-generated analysis.
         /// </returns>
-        public async Task<DocumentAnalysisResult> AnalyzeAsync(
-            string extractedText)
+        public async Task<DocumentAnalysisResult> AnalyzeAsync(string extractedText)
         {
             if (string.IsNullOrWhiteSpace(extractedText))
             {
@@ -51,7 +51,23 @@ namespace DocumentProcessor.Services
                     - Total monetary amount, if present
                     - Important pieces of information
 
-                    Return the information as structured JSON.
+                    Return ONLY valid JSON matching this structure:
+
+                    {
+                        "documentType": "string",
+                        "summary": "string",
+                        "invoiceNumber": "string or null",
+                        "invoiceDate": "YYYY-MM-DD or null",
+                        "vendor": "string or null",
+                        "customer": "string or null",
+                        "total": "number or null",
+                        "keyInformation": [
+                            "string"
+                        ]
+                    }
+
+                    Do not include markdown.
+                    Do not include ```json.
                     Do not invent information that is not present
                     in the document.
                     """),
@@ -59,17 +75,26 @@ namespace DocumentProcessor.Services
                 new UserChatMessage(extractedText)
             };
 
-            ChatCompletion completion = await _chatClient.CompleteChatAsync(
-                messages);
+            var result = await _chatClient.CompleteChatAsync(messages);
+
+            var completion = result.Value;
 
             var response = completion.Content[0].Text;
 
-            // We'll replace this with proper structured output
-            // parsing in the next step.
-            return new DocumentAnalysisResult
+            var analysis = JsonSerializer.Deserialize<DocumentAnalysisResult>(
+                response,
+                new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+
+            if (analysis == null)
             {
-                Summary = response
-            };
+                throw new InvalidOperationException(
+                    "AI returned an invalid document analysis response.");
+            }
+
+            return analysis;
         } // end analyze async
     } // end class
 } // end namespace
