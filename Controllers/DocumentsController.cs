@@ -13,10 +13,12 @@ namespace DocumentProcessor.Controllers
     public class DocumentsController : ControllerBase
     {
         private readonly IDocumentProcessingService _documentProcessingService;
+        private readonly IDocumentAnalysisService _documentAnalysisService;
 
-        public DocumentsController(IDocumentProcessingService documentProcessingService)
+        public DocumentsController(IDocumentProcessingService documentProcessingService, IDocumentAnalysisService documentAnalysisService)
         {
             _documentProcessingService = documentProcessingService;
+            _documentAnalysisService = documentAnalysisService;
         }
 
         /// <summary>
@@ -75,6 +77,25 @@ namespace DocumentProcessor.Controllers
             var result = await _documentProcessingService.Process(dto);
 
             return Ok(result);
+        } // end extract
+
+        [HttpGet("test-ai")]
+        public async Task<IActionResult> TestAi()
+        {
+            var result = await _documentAnalysisService.AnalyzeAsync(
+                """
+        Invoice #12345
+        Vendor: Acme Office Supplies
+        Customer: John Smith
+        Invoice Date: August 17, 2026
+        Total: $249.99
+
+        Items:
+        - Printer paper: $49.99
+        - Ink cartridges: $200.00
+        """);
+
+            return Ok(result);
         }
-    }
-}
+    } // end controller
+} // end namespace

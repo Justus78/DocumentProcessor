@@ -43,16 +43,6 @@ namespace DocumentProcessor.Services
             _documentAnalysisService = documentAnalysisService;
         }
 
-        public DocumentProcessingService(IPdfExtractionService object1, IFileValidationService object2, ILogger<DocumentProcessingService> object3, IDocumentRepository object4, IDocumentMetadataService object5, IDocumentMetadataRepository object6)
-        {
-            this.object1 = object1;
-            this.object2 = object2;
-            this.object3 = object3;
-            this.object4 = object4;
-            this.object5 = object5;
-            this.object6 = object6;
-        }
-
         public async Task<DocumentExtractionResult> Process(DocumentSubmittedDto dto)
         {
             // ============================================================
