@@ -48,6 +48,7 @@ namespace DocumentProcessor.Test.Services
         private readonly Mock<IDocumentRepository> _documentRepository = new();
         private readonly Mock<IDocumentMetadataRepository> _documentMetadataRepository = new();
         private readonly Mock<IDocumentMetadataService> _documentMetadataService = new();
+        private readonly Mock<IDocumentAnalysisService> _documentAnalysisService = new();
 
         // ============================================================
         // SERVICE UNDER TEST
@@ -95,7 +96,8 @@ namespace DocumentProcessor.Test.Services
                 _logger.Object,
                 _documentRepository.Object,
                 _documentMetadataService.Object,
-                _documentMetadataRepository.Object);
+                _documentMetadataRepository.Object,
+                _documentAnalysisService.Object);
         }
 
 

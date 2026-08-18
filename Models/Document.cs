@@ -14,6 +14,8 @@
 
         // Navigation property to document metadata
         public DocumentMetadata? Metadata { get; set; }
+        // Navigation Property to document analysis
+        public DocumentAnalysis? Analysis { get; set; }
 
     }
 }

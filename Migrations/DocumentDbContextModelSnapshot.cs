@@ -59,6 +59,51 @@ namespace DocumentProcessor.Migrations
                     b.ToTable("Documents");
                 });
 
+            modelBuilder.Entity("DocumentProcessor.Models.DocumentAnalysis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Customer")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("InvoiceDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InvoiceNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("KeyInformation")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Vendor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId")
+                        .IsUnique();
+
+                    b.ToTable("DocumentAnalyses");
+                });
+
             modelBuilder.Entity("DocumentProcessor.Models.DocumentMetadata", b =>
                 {
                     b.Property<Guid>("DocumentId")
@@ -92,6 +137,17 @@ namespace DocumentProcessor.Migrations
                     b.ToTable("Metadata");
                 });
 
+            modelBuilder.Entity("DocumentProcessor.Models.DocumentAnalysis", b =>
+                {
+                    b.HasOne("DocumentProcessor.Models.Document", "Document")
+                        .WithOne("Analysis")
+                        .HasForeignKey("DocumentProcessor.Models.DocumentAnalysis", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+                });
+
             modelBuilder.Entity("DocumentProcessor.Models.DocumentMetadata", b =>
                 {
                     b.HasOne("DocumentProcessor.Models.Document", "Document")
@@ -105,6 +161,8 @@ namespace DocumentProcessor.Migrations
 
             modelBuilder.Entity("DocumentProcessor.Models.Document", b =>
                 {
+                    b.Navigation("Analysis");
+
                     b.Navigation("Metadata");
                 });
 #pragma warning restore 612, 618

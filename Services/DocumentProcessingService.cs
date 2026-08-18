@@ -18,12 +18,6 @@ namespace DocumentProcessor.Services
         private readonly IDocumentMetadataService _documentMetadataService;
         private readonly IDocumentMetadataRepository _documentMetadataRepository;
         private readonly IDocumentAnalysisService _documentAnalysisService;
-        private IPdfExtractionService object1;
-        private IFileValidationService object2;
-        private ILogger<DocumentProcessingService> object3;
-        private IDocumentRepository object4;
-        private IDocumentMetadataService object5;
-        private IDocumentMetadataRepository object6;
 
         public DocumentProcessingService(
             IPdfExtractionService pdfService,
@@ -96,17 +90,8 @@ namespace DocumentProcessor.Services
                 var processingTime = stopwatch.ElapsedMilliseconds;
 
                 // ========================================================
-                // AI Document Analysis
-                // ========================================================
-
-                var analysis = await _documentAnalysisService
-                    .AnalyzeAsync(result.ExtractedText);
-
-                // ========================================================
                 // Update Document
                 // ========================================================
-
-
 
                 DocumentMapper.UpdateAfterProcessing(document, result, processingTime);
 
@@ -117,6 +102,13 @@ namespace DocumentProcessor.Services
                 var metadataDto = _documentMetadataService.ExtractMetadata(result.ExtractedText);
 
                 metadataDto.DocumentId = document.Id;
+
+                // ========================================================
+                // AI Document Analysis
+                // ========================================================
+
+                var analysis = await _documentAnalysisService.AnalyzeAsync(
+                    result.ExtractedText);
 
                 // ========================================================
                 // Persist Metadata
@@ -140,6 +132,7 @@ namespace DocumentProcessor.Services
                 result.ProcessedAt = document.ProcessedAt;
                 result.ProcessingTimeMs = processingTime;
                 result.Metadata = metadataDto;
+                result.Analysis = analysis;
 
                 _logger.LogInformation(
                     "Document extraction completed. DocumentId: {DocumentId}, Pages: {PageCount}, ProcessingTimeMs: {Elapsed}",
