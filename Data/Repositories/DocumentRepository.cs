@@ -42,6 +42,7 @@ namespace DocumentProcessor.Data.Repositories
         {
             return await _context.Documents
                 .Include(d => d.Metadata)
+                .Include(d => d.Analysis)
                 .FirstOrDefaultAsync(d => d.Id == id);
         }
 
@@ -52,6 +53,7 @@ namespace DocumentProcessor.Data.Repositories
         {
             var documents = _context.Documents
                 .Include(d => d.Metadata)
+                .Include (d => d.Analysis)
                 .AsQueryable();
 
             if (query.Status.HasValue)

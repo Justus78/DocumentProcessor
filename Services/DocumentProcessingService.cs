@@ -19,6 +19,7 @@ namespace DocumentProcessor.Services
         private readonly IDocumentMetadataRepository _documentMetadataRepository;
         private readonly IDocumentAnalysisService _documentAnalysisService;
 
+
         public DocumentProcessingService(
             IPdfExtractionService pdfService,
             IFileValidationService fileValidator,
@@ -49,23 +50,24 @@ namespace DocumentProcessor.Services
             {
                 _logger.LogWarning(
                     "Document upload failed validation. DocumentId: {DocumentId}. Reason: {Reason}",
-                    dto.DocumentId,
+                    dto.File.FileName,
                     validation.ErrorMessage);
 
                 throw new DocumentValidationException(validation.ErrorMessage);
             }
 
-            _logger.LogInformation(
-                "Starting document extraction. DocumentId: {DocumentId}, FileName: {FileName}, Size: {Size}",
-                dto.DocumentId,
-                dto.File.FileName,
-                dto.File.Length);
 
             // ============================================================
             // Create Initial Document
             // ============================================================
 
             var document = DocumentMapper.CreateDocument(dto);
+
+            _logger.LogInformation(
+                "Starting document extraction. DocumentId: {DocumentId}, FileName: {FileName}, Size: {Size}",
+                document.Id,
+                dto.File.FileName,
+                dto.File.Length);
 
             await _documentRepository.CreateAsync(document);
 
@@ -82,7 +84,7 @@ namespace DocumentProcessor.Services
                 var result = _pdfService.Extract(
                     stream,
                     dto.File.FileName,
-                    dto.DocumentId,
+                    document.Id,
                     stopwatch.ElapsedMilliseconds);
 
                 stopwatch.Stop();
@@ -107,8 +109,23 @@ namespace DocumentProcessor.Services
                 // AI Document Analysis
                 // ========================================================
 
-                var analysis = await _documentAnalysisService.AnalyzeAsync(
-                    result.ExtractedText);
+                var analysis = await _documentAnalysisService.AnalyzeAsync(result.ExtractedText);
+
+                var analysisEntity = new DocumentAnalysis
+                {
+                    Id = Guid.NewGuid(),
+                    DocumentId = document.Id,
+                    DocumentType = analysis.DocumentType,
+                    Summary = analysis.Summary,
+                    InvoiceNumber = analysis.InvoiceNumber,
+                    InvoiceDate = analysis.InvoiceDate,
+                    Vendor = analysis.Vendor,
+                    Customer = analysis.Customer,
+                    Total = analysis.Total,
+                    KeyInformation = analysis.KeyInformation
+                };
+
+                document.Analysis = analysisEntity;
 
                 // ========================================================
                 // Persist Metadata

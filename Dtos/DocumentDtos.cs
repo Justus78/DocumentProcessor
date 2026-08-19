@@ -14,11 +14,6 @@ namespace DocumentProcessor.Dtos
         public class DocumentSubmittedDto
         {
             /// <summary>
-            /// Gets the unique identifier assigned to the submitted document.
-            /// </summary>
-            public Guid DocumentId { get; set; } = Guid.NewGuid();
-
-            /// <summary>
             /// Gets or sets the PDF file to be processed.
             /// </summary>
             [Required]
@@ -157,6 +152,11 @@ namespace DocumentProcessor.Dtos
             /// Gets or sets the metadata extracted from the document.
             /// </summary>
             public DocumentMetadataDto? Metadata { get; set; }
+
+            /// <summary>
+            /// Gets the AI analysis of the document
+            /// </summary>
+            public DocumentAnalysisResult? Analysis { get; set; }
 
         } // end dto
 

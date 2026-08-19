@@ -1,6 +1,7 @@
 ﻿using DocumentProcessor.Dtos;
 using DocumentProcessor.Models;
 using static DocumentProcessor.Dtos.DocumentDtos;
+using static DocumentProcessor.Mappers.DocumentAnalysisResultMapper;
 
 namespace DocumentProcessor.Mappers
 {
@@ -23,7 +24,7 @@ namespace DocumentProcessor.Mappers
         {
             return new Document
             {
-                Id = dto.DocumentId,
+                Id = Guid.NewGuid(),
                 FileName = dto.File.FileName,
                 UploadedAt = DateTime.UtcNow,
                 Status = DocumentStatus.Processing
@@ -102,7 +103,8 @@ namespace DocumentProcessor.Mappers
                 ProcessingTimeMs = document.ProcessingTimeMs,
                 ExtractedText = document.ExtractedText,
 
-                Metadata = document.Metadata?.ToDto()
+                Metadata = document.Metadata?.ToDto(),
+                Analysis = document.Analysis?.MapToAnalysisResult(),
             };
         }
     }
