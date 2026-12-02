@@ -50,8 +50,7 @@ namespace DocumentProcessor.Controllers
         [HttpGet("{id:Guid}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetDocumentByIdAsync(
-            [FromRoute] Guid id)
+        public async Task<IActionResult> GetDocumentByIdAsync([FromRoute] Guid id)
         {
             var document = await _documentProcessingService
                 .GetDocumentDetails(id);
